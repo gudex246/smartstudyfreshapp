@@ -753,7 +753,9 @@ export const QuestionsTab: React.FC = () => {
                 // Dedicated year & exam options for General Psychology (Haramaya University & Model)
                 selectedExamType === 'midterm' ? (
                   <>
-                    <option value="all">All Mid Terms (2016, 2015, 2014 & 2013 • 92 Questions)</option>
+                    <option value="all">All Mid Terms (2018, 2017, 2016, 2015, 2014 & 2013 • 152 Questions)</option>
+                    <option value="2018">2018 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
+                    <option value="2017">2017 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
                     <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 30 Questions)</option>
                     <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • 27 Questions)</option>
                     <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • 15 Questions)</option>
@@ -766,9 +768,11 @@ export const QuestionsTab: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <option value="all">All General Psychology Exams (142 Questions)</option>
+                    <option value="all">All General Psychology Exams (202 Questions)</option>
                     <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2016, 2015, 2014 & 2013 • 92 Questions)</option>
+                      <option value="midterm-all">All Mid Terms (2018, 2017, 2016, 2015, 2014 & 2013 • 152 Questions)</option>
+                      <option value="midterm-2018">2018 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
+                      <option value="midterm-2017">2017 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
                       <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 30 Questions)</option>
                       <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • 27 Questions)</option>
                       <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • 15 Questions)</option>
