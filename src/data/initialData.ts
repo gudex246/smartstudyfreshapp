@@ -12,6 +12,7 @@ import { PSYCHOLOGY_2026_MODEL_QUESTIONS } from './psychologyQuestions2026Model'
 import { PSYCHOLOGY_2017_MIDTERM_QUESTIONS } from './psychologyQuestions2017Midterm';
 import { PSYCHOLOGY_2018_MIDTERM_QUESTIONS } from './psychologyQuestions2018Midterm';
 import { GEOGRAPHY_2025_MODEL_QUESTIONS } from './geographyQuestions2025Model';
+import { GEOGRAPHY_2018_MIDTERM_QUESTIONS } from './geographyQuestions2018Midterm';
 import { ECONOMICS_2025_MODEL_QUESTIONS } from './economicsQuestions2025Model';
 import { MATH_2025_MODEL_QUESTIONS } from './mathQuestions2025Model';
 import { PHYSICS_2025_MODEL_QUESTIONS } from './physicsQuestions2025Model';
@@ -185,6 +186,7 @@ export const INITIAL_QUESTIONS: ExamQuestion[] = [
   ...MATH_2025_MODEL_QUESTIONS,
   ...ECONOMICS_2025_MODEL_QUESTIONS,
   ...GEOGRAPHY_2025_MODEL_QUESTIONS,
+  ...GEOGRAPHY_2018_MIDTERM_QUESTIONS,
   ...PSYCHOLOGY_2026_MODEL_QUESTIONS,
   ...PSYCHOLOGY_2018_MIDTERM_QUESTIONS,
   ...PSYCHOLOGY_2017_MIDTERM_QUESTIONS,
