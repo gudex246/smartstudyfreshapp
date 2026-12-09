@@ -441,9 +441,17 @@ export const QuestionsTab: React.FC = () => {
                   } else {
                     setSelectedYear('all');
                   }
-                } else if (newCourse === 'MCiE 1012' || newCourse === 'Hist 1012') {
+                } else if (newCourse === 'MCiE 1012') {
                   if (selectedExamType === 'midterm') {
                     setSelectedYear('2017');
+                  } else if (selectedExamType === 'model') {
+                    setSelectedYear('2025');
+                  } else {
+                    setSelectedYear('all');
+                  }
+                } else if (newCourse === 'Hist 1012') {
+                  if (selectedExamType === 'midterm') {
+                    setSelectedYear('2018');
                   } else if (selectedExamType === 'model') {
                     setSelectedYear('2025');
                   } else {
@@ -543,9 +551,17 @@ export const QuestionsTab: React.FC = () => {
                   } else {
                     setSelectedYear('all');
                   }
-                } else if (selectedCourse === 'MCiE 1012' || selectedCourse === 'Hist 1012') {
+                } else if (selectedCourse === 'MCiE 1012') {
                   if (newExamType === 'midterm') {
                     setSelectedYear('2017');
+                  } else if (newExamType === 'model') {
+                    setSelectedYear('2025');
+                  } else {
+                    setSelectedYear('all');
+                  }
+                } else if (selectedCourse === 'Hist 1012') {
+                  if (newExamType === 'midterm') {
+                    setSelectedYear('2018');
                   } else if (newExamType === 'model') {
                     setSelectedYear('2025');
                   } else {
@@ -884,8 +900,10 @@ export const QuestionsTab: React.FC = () => {
                 // Dedicated year & exam options for History of Ethiopia and the Horn
                 selectedExamType === 'midterm' ? (
                   <>
-                    <option value="all">All Mid Terms (2017 Midterm • 20 Questions)</option>
+                    <option value="all">All Mid Terms (2018, 2017 & 2016 • 60 Questions)</option>
+                    <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
                     <option value="2017">2017 Midterm Exam (2017 E.C. Haramaya • 20 Questions)</option>
+                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 20 Questions)</option>
                   </>
                 ) : selectedExamType === 'model' ? (
                   <>
@@ -894,10 +912,12 @@ export const QuestionsTab: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <option value="all">All History of Ethiopia & Horn Exams (45 Questions)</option>
+                    <option value="all">All History of Ethiopia & Horn Exams (85 Questions)</option>
                     <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2017 Midterm • 20 Questions)</option>
+                      <option value="midterm-all">All Mid Terms (2018, 2017 & 2016 • 60 Questions)</option>
+                      <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
                       <option value="midterm-2017">2017 Midterm Exam (2017 E.C. Haramaya • 20 Questions)</option>
+                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 20 Questions)</option>
                     </optgroup>
                     <optgroup label="⚡ Smart Study Model Exam">
                       <option value="model-2025">2025 Smart Study Model Exam (Chapters 1 - 7 • 25 Questions)</option>
@@ -925,9 +945,9 @@ export const QuestionsTab: React.FC = () => {
                   {selectedExamType === 'midterm' && (
                     <>
                       <option value="all">All Mid Terms Years</option>
-                      <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • Geography, Math, Psychology, Physics, Logic & English)</option>
-                      <option value="2017">2017 Midterm Exam (2017 E.C. Haramaya • Social Anthropology 30 Qs)</option>
-                      <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • Math, Psychology, Physics, Logic, Economics & English)</option>
+                      <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • Geography, History, Math, Psychology, Physics, Logic & English)</option>
+                      <option value="2017">2017 Midterm Exam (2017 E.C. Haramaya • History, Psychology, Civics & Social Anthropology)</option>
+                      <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • History, Math, Psychology, Physics, Logic, Economics & English)</option>
                       <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • Geography, Math, Psychology, Physics & Logic)</option>
                       <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • Geography, Math, Psychology, Logic & English)</option>
                       <option value="2013">2013 Midterm Exam (2013 E.C. Haramaya • Psychology)</option>
@@ -959,9 +979,9 @@ export const QuestionsTab: React.FC = () => {
                       <option value="all">All Exam Years & Categories</option>
                       <optgroup label="📝 Mid Terms Exam">
                         <option value="midterm-all">All Mid Terms Years</option>
-                        <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • Geography, Math, Psychology, Physics, Logic & English)</option>
-                        <option value="midterm-2017">2017 Midterm Exam (2017 E.C. Haramaya • Social Anthropology 30 Qs)</option>
-                        <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • Math, Psychology, Physics, Logic, Economics & English)</option>
+                        <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • Geography, History, Math, Psychology, Physics, Logic & English)</option>
+                        <option value="midterm-2017">2017 Midterm Exam (2017 E.C. Haramaya • History, Psychology, Civics & Social Anthropology)</option>
+                        <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • History, Math, Psychology, Physics, Logic, Economics & English)</option>
                         <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • Geography, Math, Psychology, Physics & Logic)</option>
                         <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • Geography, Math, Psychology, Logic & English)</option>
                         <option value="midterm-2013">2013 Midterm Exam (2013 E.C. Haramaya • Psychology)</option>
