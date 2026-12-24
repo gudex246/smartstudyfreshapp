@@ -396,6 +396,8 @@ export const QuestionsTab: React.FC = () => {
                 } else if (newCourse === 'LoCT 1011') {
                   if (selectedExamType === 'model') {
                     setSelectedYear('2025');
+                  } else if (selectedExamType === 'final') {
+                    setSelectedYear('2017');
                   } else {
                     setSelectedYear('all');
                   }
@@ -506,6 +508,8 @@ export const QuestionsTab: React.FC = () => {
                 } else if (selectedCourse === 'LoCT 1011') {
                   if (newExamType === 'model') {
                     setSelectedYear('2025');
+                  } else if (newExamType === 'final') {
+                    setSelectedYear('2017');
                   } else {
                     setSelectedYear('all');
                   }
@@ -649,7 +653,14 @@ export const QuestionsTab: React.FC = () => {
                 )
               ) : selectedCourse === 'LoCT 1011' ? (
                 // Dedicated year & exam options for Critical Thinking & Logic (Haramaya University & Model)
-                selectedExamType === 'midterm' ? (
+                selectedExamType === 'final' ? (
+                  <>
+                    <option value="all">All Final Terms (2017, 2015 & 2014 • 130 Questions)</option>
+                    <option value="2017">2017 Final Exam (2017 E.C. Haramaya • 50 Questions)</option>
+                    <option value="2015">2015 Final Exam (2015 E.C. Haramaya • 40 Questions)</option>
+                    <option value="2014">2014 Final Exam (2014 E.C. Haramaya • 40 Questions)</option>
+                  </>
+                ) : selectedExamType === 'midterm' ? (
                   <>
                     <option value="all">All Mid Terms (2018, 2016, 2015 & 2014 • 104 Questions)</option>
                     <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
@@ -664,7 +675,13 @@ export const QuestionsTab: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <option value="all">All Logic & Critical Thinking Exams (154 Questions)</option>
+                    <option value="all">All Logic & Critical Thinking Exams (284 Questions)</option>
+                    <optgroup label="🎓 Final Terms Exam (Haramaya University)">
+                      <option value="final-all">All Final Terms (2017, 2015 & 2014 • 130 Questions)</option>
+                      <option value="final-2017">2017 Final Exam (2017 E.C. Haramaya • 50 Questions)</option>
+                      <option value="final-2015">2015 Final Exam (2015 E.C. Haramaya • 40 Questions)</option>
+                      <option value="final-2014">2014 Final Exam (2014 E.C. Haramaya • 40 Questions)</option>
+                    </optgroup>
                     <optgroup label="📝 Mid Terms Exam (Haramaya University)">
                       <option value="midterm-all">All Mid Terms (2018, 2016, 2015 & 2014 • 104 Questions)</option>
                       <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
@@ -959,6 +976,9 @@ export const QuestionsTab: React.FC = () => {
                   {selectedExamType === 'final' && (
                     <>
                       <option value="all">All Final Terms Years</option>
+                      <option value="2017">2017 Final Exam (2017 E.C. Haramaya • Logic & Critical Thinking 50 Qs)</option>
+                      <option value="2015">2015 Final Exam (2015 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
+                      <option value="2014">2014 Final Exam (2014 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
                       <option value="2013">2013 Final Exam (2013 E.C. Haramaya • Communicative English 50 Qs)</option>
                       <option value="2024">2024 Final Exam (2016 E.C.)</option>
                       <option value="2023">2023 Final Exam (2015 E.C.)</option>
@@ -991,6 +1011,9 @@ export const QuestionsTab: React.FC = () => {
                       </optgroup>
                       <optgroup label="🎓 Final Terms Exam">
                         <option value="final-all">All Final Terms Years</option>
+                        <option value="final-2017">2017 Final Exam (2017 E.C. Haramaya • Logic & Critical Thinking 50 Qs)</option>
+                        <option value="final-2015">2015 Final Exam (2015 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
+                        <option value="final-2014">2014 Final Exam (2014 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
                         <option value="final-2013">2013 Final Exam (2013 E.C. Haramaya • Communicative English 50 Qs)</option>
                         <option value="final-2024">2024 Final Exam (2016 E.C.)</option>
                         <option value="final-2023">2023 Final Exam (2015 E.C.)</option>
