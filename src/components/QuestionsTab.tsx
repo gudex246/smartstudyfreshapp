@@ -561,6 +561,8 @@ export const QuestionsTab: React.FC = () => {
                 } else if (newCourse === 'Econ 1011') {
                   if (selectedExamType === 'midterm') {
                     setSelectedYear('2016');
+                  } else if (selectedExamType === 'final') {
+                    setSelectedYear('2017');
                   } else if (selectedExamType === 'model') {
                     setSelectedYear('2025');
                   } else {
@@ -673,6 +675,8 @@ export const QuestionsTab: React.FC = () => {
                 } else if (selectedCourse === 'Econ 1011') {
                   if (newExamType === 'midterm') {
                     setSelectedYear('2016');
+                  } else if (newExamType === 'final') {
+                    setSelectedYear('2017');
                   } else if (newExamType === 'model') {
                     setSelectedYear('2025');
                   } else {
