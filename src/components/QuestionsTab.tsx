@@ -78,28 +78,151 @@ export const QuestionsTab: React.FC = () => {
     return () => clearInterval(interval);
   }, [examMode, isTimedRunning, isTimedSubmitted]);
 
-  // Filtered questions
-  const filteredQuestions = useMemo(() => {
+  // Shared course matcher helper so filteredQuestions and dropdown options stay 100% in sync
+  const matchesSelectedCourse = (q: ExamQuestion, courseFilter: string) => {
+    if (courseFilter === 'all') return true;
+    const filter = courseFilter.toLowerCase();
+    const code = q.courseCode.toLowerCase();
+    const id = q.courseId.toLowerCase();
+    return (
+      code.includes(filter) ||
+      id.includes(filter) ||
+      (filter.includes('psyc') && (code.includes('psyc') || id.includes('psyc'))) ||
+      (filter.includes('geog') && (code.includes('gees') || id.includes('geog') || code.includes('geog'))) ||
+      (filter.includes('gees') && (code.includes('gees') || id.includes('geog'))) ||
+      (filter.includes('econ') && (code.includes('econ') || id.includes('econ')))
+    );
+  };
+
+  // Base non-excluded questions for the currently selected subject
+  const courseQuestions = useMemo(() => {
     return questions.filter((q) => {
-      // Strictly avoid matching and blank space question types as user requested:
-      // "avoid matching part and blank spaces and explain do true and false and choice parts"
       const rawType = (q as any).questionType;
       if (rawType === 'matching' || rawType === 'blank_space' || rawType === 'fill_in_blank') {
         return false;
       }
+      return matchesSelectedCourse(q, selectedCourse);
+    });
+  }, [questions, selectedCourse]);
 
-      // Course filter
-      if (selectedCourse !== 'all') {
-        const matchesCourse =
-          q.courseCode.toLowerCase().includes(selectedCourse.toLowerCase()) ||
-          q.courseId.toLowerCase().includes(selectedCourse.toLowerCase()) ||
-          (selectedCourse.toLowerCase().includes('psyc') && (q.courseCode.toLowerCase().includes('psyc') || q.courseId.toLowerCase().includes('psyc'))) ||
-          (selectedCourse.toLowerCase().includes('geog') && (q.courseCode.toLowerCase().includes('gees') || q.courseId.toLowerCase().includes('geog') || q.courseCode.toLowerCase().includes('geog'))) ||
-          (selectedCourse.toLowerCase().includes('gees') && (q.courseCode.toLowerCase().includes('gees') || q.courseId.toLowerCase().includes('geog'))) ||
-          (selectedCourse.toLowerCase().includes('econ') && (q.courseCode.toLowerCase().includes('econ') || q.courseId.toLowerCase().includes('econ')));
-        if (!matchesCourse) return false;
+  // Dynamic, strictly category-scoped exam year options derived from actual data
+  const examDropdownData = useMemo(() => {
+    type ExamTypeKey = 'midterm' | 'final' | 'model';
+    interface YearOption {
+      year: string;
+      count: number;
+      courses: string[];
+      label: string;
+    }
+
+    const shortCourseName = (code: string) => {
+      if (code.includes('LoCT')) return 'Logic';
+      if (code.includes('GeES') || code.includes('Geog')) return 'Geography';
+      if (code.includes('Hist')) return 'History';
+      if (code.includes('Psyc')) return 'Psychology';
+      if (code.includes('Math')) return 'Math';
+      if (code.includes('Phys')) return 'Physics';
+      if (code.includes('FLEn')) return 'English';
+      if (code.includes('Econ')) return 'Economics';
+      if (code.includes('Anth')) return 'Anthropology';
+      if (code.includes('MCiE')) return 'Civics';
+      if (code.includes('SNIE')) return 'Inclusiveness';
+      return code;
+    };
+
+    const extractYear = (raw?: string) => {
+      const m = (raw || '').match(/\b(20\d{2})\b/);
+      return m ? m[1] : (raw || 'Other').trim();
+    };
+
+    const formatYearLabel = (type: ExamTypeKey, year: string, count: number, courseCodes: string[]) => {
+      const typeName =
+        type === 'final' ? 'Final Exam' : type === 'midterm' ? 'Midterm Exam' : 'Smart Study Model Exam';
+      const qWord = count === 1 ? 'Question' : 'Questions';
+      const yrNum = parseInt(year, 10);
+      let meta = '';
+      if (type === 'model') {
+        meta = `${count} ${qWord}`;
+      } else if (yrNum >= 2013 && yrNum <= 2020) {
+        meta = `${year} E.C. Haramaya • ${count} ${qWord}`;
+      } else if (year === '2024') {
+        meta = `2016 E.C. • ${count} ${qWord}`;
+      } else if (year === '2023') {
+        meta = `2015 E.C. • ${count} ${qWord}`;
+      } else if (year === '2022') {
+        meta = `2014 E.C. • ${count} ${qWord}`;
+      } else {
+        meta = `${count} ${qWord}`;
       }
 
+      if (selectedCourse === 'all' && courseCodes.length > 0) {
+        const names = Array.from(new Set(courseCodes.map(shortCourseName))).join(', ');
+        return `${year} ${typeName} (${names} • ${count} Qs)`;
+      }
+      return `${year} ${typeName} (${meta})`;
+    };
+
+    const buckets: Record<ExamTypeKey, Map<string, { count: number; courses: Set<string> }>> = {
+      midterm: new Map(),
+      final: new Map(),
+      model: new Map()
+    };
+
+    for (const q of courseQuestions) {
+      const t = q.examType as ExamTypeKey;
+      if (!buckets[t]) continue;
+      const yr = extractYear(q.year);
+      if (!buckets[t].has(yr)) {
+        buckets[t].set(yr, { count: 0, courses: new Set() });
+      }
+      const entry = buckets[t].get(yr)!;
+      entry.count += 1;
+      entry.courses.add(q.courseCode);
+    }
+
+    const toSortedList = (type: ExamTypeKey): YearOption[] => {
+      return Array.from(buckets[type].entries())
+        .sort((a, b) => (parseInt(b[0], 10) || 0) - (parseInt(a[0], 10) || 0))
+        .map(([year, info]) => {
+          const courseList = Array.from(info.courses);
+          return {
+            year,
+            count: info.count,
+            courses: courseList,
+            label: formatYearLabel(type, year, info.count, courseList)
+          };
+        });
+    };
+
+    const midterm = toSortedList('midterm');
+    const final = toSortedList('final');
+    const model = toSortedList('model');
+
+    return {
+      midterm,
+      final,
+      model,
+      totals: {
+        all: courseQuestions.length,
+        midterm: midterm.reduce((s, item) => s + item.count, 0),
+        final: final.reduce((s, item) => s + item.count, 0),
+        model: model.reduce((s, item) => s + item.count, 0)
+      }
+    };
+  }, [courseQuestions, selectedCourse]);
+
+  // Ensure selectedYear stays valid whenever course or exam category changes
+  useEffect(() => {
+    if (selectedYear === 'all' || selectedExamType === 'all') return;
+    const list = examDropdownData[selectedExamType];
+    if (!list.some((item) => item.year === selectedYear)) {
+      setSelectedYear('all');
+    }
+  }, [examDropdownData, selectedExamType, selectedYear]);
+
+  // Filtered questions
+  const filteredQuestions = useMemo(() => {
+    return courseQuestions.filter((q) => {
       // Exam Category / Type filter (Midterm, Final, Smart Study Model)
       if (selectedExamType !== 'all') {
         if (q.examType !== selectedExamType) {
@@ -136,7 +259,7 @@ export const QuestionsTab: React.FC = () => {
 
       return true;
     });
-  }, [questions, selectedCourse, selectedExamType, selectedYear, selectedQuestionType, searchQuery]);
+  }, [courseQuestions, selectedExamType, selectedYear, selectedQuestionType, searchQuery]);
 
   // Keep index in bounds
   useEffect(() => {
@@ -592,10 +715,10 @@ export const QuestionsTab: React.FC = () => {
                   : 'border-[#1e293b] text-indigo-300'
               }`}
             >
-              <option value="all">All Exam Categories</option>
-              <option value="midterm">📝 Mid Terms Exam</option>
-              <option value="final">🎓 Final Terms Exam</option>
-              <option value="model">⚡ Smart Study Model Exam</option>
+              <option value="all">All Exam Categories ({examDropdownData.totals.all})</option>
+              <option value="midterm">📝 Mid Terms Exam ({examDropdownData.totals.midterm})</option>
+              <option value="final">🎓 Final Terms Exam ({examDropdownData.totals.final})</option>
+              <option value="model">⚡ Smart Study Model Exam ({examDropdownData.totals.model})</option>
             </select>
             <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
               ▼
@@ -624,409 +747,99 @@ export const QuestionsTab: React.FC = () => {
               }}
               className="w-full sm:w-auto appearance-none bg-[#0a0f1d] border border-[#1e293b] text-amber-400 text-xs sm:text-sm font-bold rounded-xl pl-4 pr-9 py-2.5 focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
-              {selectedCourse === 'FLEn 1011' ? (
-                // Dedicated year & exam options for Communicative English
-                selectedExamType === 'final' ? (
+              {selectedExamType === 'final' ? (
+                examDropdownData.final.length > 0 ? (
                   <>
-                    <option value="all">All Final Terms (2013 Final • 50 Questions)</option>
-                    <option value="2013">2013 Final Exam (2013 E.C. Haramaya • 50 Questions)</option>
-                  </>
-                ) : selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2018, 2016 & 2014 • 98 Questions)</option>
-                    <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 37 Questions)</option>
-                    <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • 31 Questions)</option>
+                    <option value="all">
+                      All Final Terms ({examDropdownData.totals.final}{' '}
+                      {examDropdownData.totals.final === 1 ? 'Question' : 'Questions'})
+                    </option>
+                    {examDropdownData.final.map((item) => (
+                      <option key={`final-${item.year}`} value={item.year}>
+                        {item.label}
+                      </option>
+                    ))}
                   </>
                 ) : (
-                  <>
-                    <option value="all">All Communicative English Exams (148 Questions)</option>
-                    <optgroup label="🎓 Final Terms Exam">
-                      <option value="final-2013">2013 Final Exam (2013 E.C. Haramaya • 50 Questions)</option>
-                    </optgroup>
-                    <optgroup label="📝 Mid Terms Exam">
-                      <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 37 Questions)</option>
-                      <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • 31 Questions)</option>
-                    </optgroup>
-                  </>
+                  <option value="all">No Final Exams Available Yet</option>
                 )
-              ) : selectedCourse === 'LoCT 1011' ? (
-                // Dedicated year & exam options for Critical Thinking & Logic (Haramaya University & Model)
-                selectedExamType === 'final' ? (
+              ) : selectedExamType === 'midterm' ? (
+                examDropdownData.midterm.length > 0 ? (
                   <>
-                    <option value="all">All Final Terms (2017, 2015 & 2014 • 130 Questions)</option>
-                    <option value="2017">2017 Final Exam (2017 E.C. Haramaya • 50 Questions)</option>
-                    <option value="2015">2015 Final Exam (2015 E.C. Haramaya • 40 Questions)</option>
-                    <option value="2014">2014 Final Exam (2014 E.C. Haramaya • 40 Questions)</option>
-                  </>
-                ) : selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2018, 2016, 2015 & 2014 • 104 Questions)</option>
-                    <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 24 Questions)</option>
-                    <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • 20 Questions)</option>
-                    <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • 30 Questions)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 50 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (Units 1 - 3 • 50 Questions)</option>
+                    <option value="all">
+                      All Mid Terms ({examDropdownData.totals.midterm}{' '}
+                      {examDropdownData.totals.midterm === 1 ? 'Question' : 'Questions'})
+                    </option>
+                    {examDropdownData.midterm.map((item) => (
+                      <option key={`midterm-${item.year}`} value={item.year}>
+                        {item.label}
+                      </option>
+                    ))}
                   </>
                 ) : (
-                  <>
-                    <option value="all">All Logic & Critical Thinking Exams (284 Questions)</option>
-                    <optgroup label="🎓 Final Terms Exam (Haramaya University)">
-                      <option value="final-all">All Final Terms (2017, 2015 & 2014 • 130 Questions)</option>
-                      <option value="final-2017">2017 Final Exam (2017 E.C. Haramaya • 50 Questions)</option>
-                      <option value="final-2015">2015 Final Exam (2015 E.C. Haramaya • 40 Questions)</option>
-                      <option value="final-2014">2014 Final Exam (2014 E.C. Haramaya • 40 Questions)</option>
-                    </optgroup>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2018, 2016, 2015 & 2014 • 104 Questions)</option>
-                      <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 24 Questions)</option>
-                      <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • 20 Questions)</option>
-                      <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • 30 Questions)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (Units 1 - 3 • 50 Questions)</option>
-                    </optgroup>
-                  </>
+                  <option value="all">No Mid Term Exams Available Yet</option>
                 )
-              ) : selectedCourse === 'Math 1011' ? (
-                // Dedicated year & exam options for Mathematics for Natural Science (Haramaya University & Model)
-                selectedExamType === 'midterm' ? (
+              ) : selectedExamType === 'model' ? (
+                examDropdownData.model.length > 0 ? (
                   <>
-                    <option value="all">All Mid Terms (2018, 2016, 2015 & 2014 • 81 Questions)</option>
-                    <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 19 Questions)</option>
-                    <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • 22 Questions)</option>
-                    <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • 20 Questions)</option>
-                  </>
-                ) : selectedExamType === 'final' ? (
-                  <>
-                    <option value="all">All Final Terms (2024 Final • 5 Questions)</option>
-                    <option value="2024">2024 Final Exam (2016 E.C.)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 30 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (30 Questions)</option>
+                    <option value="all">
+                      All Model Exams ({examDropdownData.totals.model}{' '}
+                      {examDropdownData.totals.model === 1 ? 'Question' : 'Questions'})
+                    </option>
+                    {examDropdownData.model.map((item) => (
+                      <option key={`model-${item.year}`} value={item.year}>
+                        {item.label}
+                      </option>
+                    ))}
                   </>
                 ) : (
-                  <>
-                    <option value="all">All Mathematics Exams (114 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2018, 2016, 2015 & 2014 • 81 Questions)</option>
-                      <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 19 Questions)</option>
-                      <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • 22 Questions)</option>
-                      <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • 20 Questions)</option>
-                    </optgroup>
-                    <optgroup label="🎓 Final Terms Exam">
-                      <option value="final-2024">2024 Final Exam (2016 E.C.)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (30 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'GeES 1011' ? (
-                // Dedicated year & exam options for Geography of Ethiopia and the Horn (Haramaya University & Model)
-                selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2018, 2015 & 2014 • 92 Questions)</option>
-                    <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
-                    <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • 32 Questions)</option>
-                    <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • 30 Questions)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 50 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (50 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All Geography Exams (148 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2018, 2015 & 2014 • 92 Questions)</option>
-                      <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 30 Questions)</option>
-                      <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • 32 Questions)</option>
-                      <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • 30 Questions)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (50 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'Phys 1011' ? (
-                // Dedicated year & exam options for General Physics (Haramaya University & Model)
-                selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2018, 2016 & 2015 • 62 Questions)</option>
-                    <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 25 Questions)</option>
-                    <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • 17 Questions)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 30 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (30 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All General Physics Exams (92 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2018, 2016 & 2015 • 62 Questions)</option>
-                      <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 25 Questions)</option>
-                      <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • 17 Questions)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (30 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'Psyc 1011' ? (
-                // Dedicated year & exam options for General Psychology (Haramaya University & Model)
-                selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2018, 2017, 2016, 2015, 2014 & 2013 • 152 Questions)</option>
-                    <option value="2018">2018 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
-                    <option value="2017">2017 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 30 Questions)</option>
-                    <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • 27 Questions)</option>
-                    <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • 15 Questions)</option>
-                    <option value="2013">2013 Midterm Exam (2013 E.C. Haramaya • 20 Questions)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2026 Model • 50 Questions)</option>
-                    <option value="2026">2026 Smart Study Model Exam (Units 1 - 3 • 50 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All General Psychology Exams (202 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2018, 2017, 2016, 2015, 2014 & 2013 • 152 Questions)</option>
-                      <option value="midterm-2018">2018 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
-                      <option value="midterm-2017">2017 Midterm Exam (Units 1 - 3 • 30 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 30 Questions)</option>
-                      <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • 27 Questions)</option>
-                      <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • 15 Questions)</option>
-                      <option value="midterm-2013">2013 Midterm Exam (2013 E.C. Haramaya • 20 Questions)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2026">2026 Smart Study Model Exam (Units 1 - 3 • 50 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'Anth 1012' ? (
-                // Dedicated year & exam options for Social Anthropology (Haramaya University & Model)
-                selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2017, 2016 & 2015 Midterms • 80 Questions)</option>
-                    <option value="2017">2017 Midterm Exam (2017 E.C. Haramaya • 30 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 25 Questions)</option>
-                    <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • 25 Questions)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 25 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (25 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All Social Anthropology Exams (105 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2017, 2016 & 2015 • 80 Questions)</option>
-                      <option value="midterm-2017">2017 Midterm Exam (2017 E.C. Haramaya • 30 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 25 Questions)</option>
-                      <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • 25 Questions)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (Chapters 1 - 6 • 25 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'Econ 1011' ? (
-                // Dedicated year & exam options for Economics for Social (Haramaya University & Model)
-                selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2016 Haramaya • 16-18 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 16 Questions)</option>
-                    <option value="2024">2024 Midterm Exam (2016 E.C.)</option>
-                    <option value="2023">2023 Midterm Exam (2015 E.C.)</option>
-                  </>
-                ) : selectedExamType === 'final' ? (
-                  <>
-                    <option value="all">All Final Terms (2024 & 2023 Final)</option>
-                    <option value="2024">2024 Final Exam (2016 E.C.)</option>
-                    <option value="2023">2023 Final Exam (2015 E.C.)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 50 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (50 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All Economics Exams (71 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2016, 2024 & 2023 • 18 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 16 Questions)</option>
-                      <option value="midterm-2024">2024 Midterm Exam (2016 E.C.)</option>
-                      <option value="midterm-2023">2023 Midterm Exam (2015 E.C.)</option>
-                    </optgroup>
-                    <optgroup label="🎓 Final Terms Exam">
-                      <option value="final-all">All Final Terms</option>
-                      <option value="final-2024">2024 Final Exam (2016 E.C.)</option>
-                      <option value="final-2023">2023 Final Exam (2015 E.C.)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (50 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'MCiE 1012' ? (
-                // Dedicated year & exam options for Moral & Civic Education
-                selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2017 Midterm • 30 Questions)</option>
-                    <option value="2017">2017 Midterm Exam (2017 E.C. • 30 Questions)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 25 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (25 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All Moral & Civic Education Exams (55 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam">
-                      <option value="midterm-all">All Mid Terms (2017 Midterm • 30 Questions)</option>
-                      <option value="midterm-2017">2017 Midterm Exam (2017 E.C. • 30 Questions)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (Chapters 1 - 6 • 25 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'Hist 1012' ? (
-                // Dedicated year & exam options for History of Ethiopia and the Horn
-                selectedExamType === 'midterm' ? (
-                  <>
-                    <option value="all">All Mid Terms (2018, 2017 & 2016 • 60 Questions)</option>
-                    <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
-                    <option value="2017">2017 Midterm Exam (2017 E.C. Haramaya • 20 Questions)</option>
-                    <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • 20 Questions)</option>
-                  </>
-                ) : selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 25 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (25 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All History of Ethiopia & Horn Exams (85 Questions)</option>
-                    <optgroup label="📝 Mid Terms Exam (Haramaya University)">
-                      <option value="midterm-all">All Mid Terms (2018, 2017 & 2016 • 60 Questions)</option>
-                      <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • 20 Questions)</option>
-                      <option value="midterm-2017">2017 Midterm Exam (2017 E.C. Haramaya • 20 Questions)</option>
-                      <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • 20 Questions)</option>
-                    </optgroup>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (Chapters 1 - 7 • 25 Questions)</option>
-                    </optgroup>
-                  </>
-                )
-              ) : selectedCourse === 'SNIE 1012' ? (
-                // Dedicated year & exam options for Inclusiveness
-                selectedExamType === 'model' ? (
-                  <>
-                    <option value="all">All Model Exams (2025 Model • 25 Questions)</option>
-                    <option value="2025">2025 Smart Study Model Exam (25 Questions)</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="all">All Inclusiveness Exams (25 Questions)</option>
-                    <optgroup label="⚡ Smart Study Model Exam">
-                      <option value="model-2025">2025 Smart Study Model Exam (Chapters 1 - 5 • 25 Questions)</option>
-                    </optgroup>
-                  </>
+                  <option value="all">No Model Exams Available Yet</option>
                 )
               ) : (
-                // General year & category options across courses
                 <>
-                  {selectedExamType === 'midterm' && (
-                    <>
-                      <option value="all">All Mid Terms Years</option>
-                      <option value="2018">2018 Midterm Exam (2018 E.C. Haramaya • Geography, History, Math, Psychology, Physics, Logic & English)</option>
-                      <option value="2017">2017 Midterm Exam (2017 E.C. Haramaya • History, Psychology, Civics & Social Anthropology)</option>
-                      <option value="2016">2016 Midterm Exam (2016 E.C. Haramaya • History, Math, Psychology, Physics, Logic, Economics & English)</option>
-                      <option value="2015">2015 Midterm Exam (2015 E.C. Haramaya • Geography, Math, Psychology, Physics & Logic)</option>
-                      <option value="2014">2014 Midterm Exam (2014 E.C. Haramaya • Geography, Math, Psychology, Logic & English)</option>
-                      <option value="2013">2013 Midterm Exam (2013 E.C. Haramaya • Psychology)</option>
-                      <option value="2024">2024 Midterm Exam (2016 E.C.)</option>
-                      <option value="2023">2023 Midterm Exam (2015 E.C.)</option>
-                      <option value="2022">2022 Midterm Exam (2014 E.C.)</option>
-                    </>
+                  <option value="all">
+                    {selectedCourse === 'all'
+                      ? `All Exam Years & Categories (${examDropdownData.totals.all} Questions)`
+                      : `All ${selectedCourse} Exams (${examDropdownData.totals.all} Questions)`}
+                  </option>
+                  {examDropdownData.final.length > 0 && (
+                    <optgroup label="🎓 Final Terms Exam">
+                      <option value="final-all">
+                        All Final Terms ({examDropdownData.totals.final}{' '}
+                        {examDropdownData.totals.final === 1 ? 'Question' : 'Questions'})
+                      </option>
+                      {examDropdownData.final.map((item) => (
+                        <option key={`all-final-${item.year}`} value={`final-${item.year}`}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </optgroup>
                   )}
-                  {selectedExamType === 'final' && (
-                    <>
-                      <option value="all">All Final Terms Years</option>
-                      <option value="2017">2017 Final Exam (2017 E.C. Haramaya • Logic & Critical Thinking 50 Qs)</option>
-                      <option value="2015">2015 Final Exam (2015 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
-                      <option value="2014">2014 Final Exam (2014 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
-                      <option value="2013">2013 Final Exam (2013 E.C. Haramaya • Communicative English 50 Qs)</option>
-                      <option value="2024">2024 Final Exam (2016 E.C.)</option>
-                      <option value="2023">2023 Final Exam (2015 E.C.)</option>
-                      <option value="2022">2022 Final Exam (2014 E.C.)</option>
-                    </>
+                  {examDropdownData.midterm.length > 0 && (
+                    <optgroup label="📝 Mid Terms Exam">
+                      <option value="midterm-all">
+                        All Mid Terms ({examDropdownData.totals.midterm}{' '}
+                        {examDropdownData.totals.midterm === 1 ? 'Question' : 'Questions'})
+                      </option>
+                      {examDropdownData.midterm.map((item) => (
+                        <option key={`all-midterm-${item.year}`} value={`midterm-${item.year}`}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </optgroup>
                   )}
-                  {selectedExamType === 'model' && (
-                    <>
-                      <option value="all">All Smart Study Model Exams</option>
-                      <option value="2026">2026 Smart Study Model Exam (General Psychology • Unit 1 - 3 • 50 Qs)</option>
-                      <option value="2025">2025 Smart Study Model Exam (Anth • Civics • Hist • Inclusiveness • Econ • Geog • Math • Logic • 25-50 Qs)</option>
-                      <option value="2024">2024 Smart Study Model Exam</option>
-                      <option value="2023">2023 Smart Study Model Exam</option>
-                    </>
-                  )}
-                  {selectedExamType === 'all' && (
-                    <>
-                      <option value="all">All Exam Years & Categories</option>
-                      <optgroup label="📝 Mid Terms Exam">
-                        <option value="midterm-all">All Mid Terms Years</option>
-                        <option value="midterm-2018">2018 Midterm Exam (2018 E.C. Haramaya • Geography, History, Math, Psychology, Physics, Logic & English)</option>
-                        <option value="midterm-2017">2017 Midterm Exam (2017 E.C. Haramaya • History, Psychology, Civics & Social Anthropology)</option>
-                        <option value="midterm-2016">2016 Midterm Exam (2016 E.C. Haramaya • History, Math, Psychology, Physics, Logic, Economics & English)</option>
-                        <option value="midterm-2015">2015 Midterm Exam (2015 E.C. Haramaya • Geography, Math, Psychology, Physics & Logic)</option>
-                        <option value="midterm-2014">2014 Midterm Exam (2014 E.C. Haramaya • Geography, Math, Psychology, Logic & English)</option>
-                        <option value="midterm-2013">2013 Midterm Exam (2013 E.C. Haramaya • Psychology)</option>
-                        <option value="midterm-2024">2024 Midterm Exam (2016 E.C.)</option>
-                        <option value="midterm-2023">2023 Midterm Exam (2015 E.C.)</option>
-                        <option value="midterm-2022">2022 Midterm Exam (2014 E.C.)</option>
-                      </optgroup>
-                      <optgroup label="🎓 Final Terms Exam">
-                        <option value="final-all">All Final Terms Years</option>
-                        <option value="final-2017">2017 Final Exam (2017 E.C. Haramaya • Logic & Critical Thinking 50 Qs)</option>
-                        <option value="final-2015">2015 Final Exam (2015 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
-                        <option value="final-2014">2014 Final Exam (2014 E.C. Haramaya • Logic & Critical Thinking 40 Qs)</option>
-                        <option value="final-2013">2013 Final Exam (2013 E.C. Haramaya • Communicative English 50 Qs)</option>
-                        <option value="final-2024">2024 Final Exam (2016 E.C.)</option>
-                        <option value="final-2023">2023 Final Exam (2015 E.C.)</option>
-                        <option value="final-2022">2022 Final Exam (2014 E.C.)</option>
-                      </optgroup>
-                      <optgroup label="⚡ Smart Study Model Exam">
-                        <option value="model-all">All Smart Study Model Exams</option>
-                        <option value="model-2026">2026 Smart Study Model Exam (General Psychology • Unit 1 - 3 • 50 Qs)</option>
-                        <option value="model-2025">2025 Smart Study Model Exam (Anth • Civics • Hist • Econ • Geog • Math • Logic • 25-50 Qs)</option>
-                        <option value="model-2024">2024 Smart Study Model Exam</option>
-                        <option value="model-2023">2023 Smart Study Model Exam</option>
-                      </optgroup>
-                    </>
+                  {examDropdownData.model.length > 0 && (
+                    <optgroup label="⚡ Smart Study Model Exam">
+                      <option value="model-all">
+                        All Model Exams ({examDropdownData.totals.model}{' '}
+                        {examDropdownData.totals.model === 1 ? 'Question' : 'Questions'})
+                      </option>
+                      {examDropdownData.model.map((item) => (
+                        <option key={`all-model-${item.year}`} value={`model-${item.year}`}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </optgroup>
                   )}
                 </>
               )}
@@ -1239,9 +1052,53 @@ export const QuestionsTab: React.FC = () => {
       ) : (
         <div className="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-10 text-center space-y-3">
           <p className="text-slate-400 text-sm">
-            No questions matched your search criteria.
+            {selectedCourse !== 'all' && selectedExamType !== 'all' && examDropdownData[selectedExamType].length === 0
+              ? `No ${
+                  selectedExamType === 'final'
+                    ? 'Final Terms'
+                    : selectedExamType === 'midterm'
+                    ? 'Mid Terms'
+                    : 'Model'
+                } exams have been added for ${selectedCourse} yet.`
+              : 'No questions matched your search criteria.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {selectedCourse !== 'all' && selectedExamType !== 'all' && examDropdownData.final.length > 0 && selectedExamType !== 'final' && (
+              <button
+                onClick={() => {
+                  setSelectedExamType('final');
+                  setSelectedYear('all');
+                  setCurrentQuestionIndex(0);
+                }}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition"
+              >
+                View {selectedCourse} Final Exams ({examDropdownData.totals.final})
+              </button>
+            )}
+            {selectedCourse !== 'all' && selectedExamType !== 'all' && examDropdownData.midterm.length > 0 && selectedExamType !== 'midterm' && (
+              <button
+                onClick={() => {
+                  setSelectedExamType('midterm');
+                  setSelectedYear('all');
+                  setCurrentQuestionIndex(0);
+                }}
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-xl shadow-md transition"
+              >
+                View {selectedCourse} Mid Term Exams ({examDropdownData.totals.midterm})
+              </button>
+            )}
+            {selectedCourse !== 'all' && selectedExamType !== 'all' && examDropdownData.model.length > 0 && selectedExamType !== 'model' && (
+              <button
+                onClick={() => {
+                  setSelectedExamType('model');
+                  setSelectedYear('all');
+                  setCurrentQuestionIndex(0);
+                }}
+                className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-xl transition"
+              >
+                View {selectedCourse} Model Exams ({examDropdownData.totals.model})
+              </button>
+            )}
             <button
               onClick={() => {
                 setSelectedCourse('Psyc 1011');
