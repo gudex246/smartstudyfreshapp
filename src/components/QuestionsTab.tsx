@@ -547,6 +547,8 @@ export const QuestionsTab: React.FC = () => {
                 } else if (newCourse === 'Psyc 1011') {
                   if (selectedExamType === 'model') {
                     setSelectedYear('2026');
+                  } else if (selectedExamType === 'final') {
+                    setSelectedYear('2017');
                   } else {
                     setSelectedYear('all');
                   }
@@ -661,6 +663,8 @@ export const QuestionsTab: React.FC = () => {
                 } else if (selectedCourse === 'Psyc 1011') {
                   if (newExamType === 'model') {
                     setSelectedYear('2026');
+                  } else if (newExamType === 'final') {
+                    setSelectedYear('2017');
                   } else {
                     setSelectedYear('all');
                   }
