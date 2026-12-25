@@ -535,6 +535,8 @@ export const QuestionsTab: React.FC = () => {
                     setSelectedYear('2025');
                   } else if (selectedExamType === 'midterm') {
                     setSelectedYear('2018');
+                  } else if (selectedExamType === 'final') {
+                    setSelectedYear('2017');
                   } else {
                     setSelectedYear('all');
                   }
@@ -651,6 +653,8 @@ export const QuestionsTab: React.FC = () => {
                     setSelectedYear('2025');
                   } else if (newExamType === 'midterm') {
                     setSelectedYear('2018');
+                  } else if (newExamType === 'final') {
+                    setSelectedYear('2017');
                   } else {
                     setSelectedYear('all');
                   }
