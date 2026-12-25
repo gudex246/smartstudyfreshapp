@@ -17,6 +17,7 @@ import { GEOGRAPHY_2025_MODEL_QUESTIONS } from './geographyQuestions2025Model';
 import { GEOGRAPHY_2018_MIDTERM_QUESTIONS } from './geographyQuestions2018Midterm';
 import { GEOGRAPHY_2017_FINAL_QUESTIONS } from './geographyQuestions2017Final';
 import { GEOGRAPHY_2015_FINAL_QUESTIONS } from './geographyQuestions2015Final';
+import { GEOGRAPHY_2014_FINAL_QUESTIONS } from './geographyQuestions2014Final';
 import { ECONOMICS_2025_MODEL_QUESTIONS } from './economicsQuestions2025Model';
 import { ECONOMICS_2017_FINAL_QUESTIONS } from './economicsQuestions2017Final';
 import { MATH_2025_MODEL_QUESTIONS } from './mathQuestions2025Model';
@@ -201,6 +202,7 @@ export const INITIAL_QUESTIONS: ExamQuestion[] = [
   ...GEOGRAPHY_2018_MIDTERM_QUESTIONS,
   ...GEOGRAPHY_2017_FINAL_QUESTIONS,
   ...GEOGRAPHY_2015_FINAL_QUESTIONS,
+  ...GEOGRAPHY_2014_FINAL_QUESTIONS,
   ...PSYCHOLOGY_2026_MODEL_QUESTIONS,
   ...PSYCHOLOGY_2018_MIDTERM_QUESTIONS,
   ...PSYCHOLOGY_2017_MIDTERM_QUESTIONS,
