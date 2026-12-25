@@ -30,6 +30,7 @@ import { LOGIC_2017_FINAL_QUESTIONS } from './logicQuestions2017Final';
 import { LOGIC_2015_FINAL_QUESTIONS } from './logicQuestions2015Final';
 import { LOGIC_2014_FINAL_QUESTIONS } from './logicQuestions2014Final';
 import { MATH_2018_MIDTERM_QUESTIONS } from './mathQuestions2018Midterm';
+import { MATH_2016_FINAL_QUESTIONS } from './mathQuestions2016Final';
 import { MATH_2015_FINAL_QUESTIONS } from './mathQuestions2015Final';
 import { PHYSICS_2018_MIDTERM_QUESTIONS } from './physicsQuestions2018Midterm';
 import { ENGLISH_2018_MIDTERM_QUESTIONS } from './englishQuestions2018Midterm';
@@ -220,6 +221,7 @@ export const INITIAL_QUESTIONS: ExamQuestion[] = [
   ...LOGIC_2015_FINAL_QUESTIONS,
   ...LOGIC_2014_FINAL_QUESTIONS,
   ...MATH_2018_MIDTERM_QUESTIONS,
+  ...MATH_2016_FINAL_QUESTIONS,
   ...MATH_2015_FINAL_QUESTIONS,
   ...PHYSICS_2018_MIDTERM_QUESTIONS,
   ...ENGLISH_2018_MIDTERM_QUESTIONS,
