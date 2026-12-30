@@ -145,12 +145,6 @@ export const QuestionsTab: React.FC = () => {
         meta = `${count} ${qWord}`;
       } else if (yrNum >= 2013 && yrNum <= 2020) {
         meta = `${year} E.C. Haramaya • ${count} ${qWord}`;
-      } else if (year === '2024') {
-        meta = `2016 E.C. • ${count} ${qWord}`;
-      } else if (year === '2023') {
-        meta = `2015 E.C. • ${count} ${qWord}`;
-      } else if (year === '2022') {
-        meta = `2014 E.C. • ${count} ${qWord}`;
       } else {
         meta = `${count} ${qWord}`;
       }
