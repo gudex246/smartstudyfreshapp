@@ -45,6 +45,7 @@ import { ANTHROPOLOGY_QUESTIONS } from './anthropologyQuestions';
 import { ANTHROPOLOGY_2017_MIDTERM_QUESTIONS } from './anthropologyQuestions2017Midterm';
 import { ANTHROPOLOGY_2016_MIDTERM_QUESTIONS } from './anthropologyQuestions2016Midterm';
 import { ANTHROPOLOGY_2015_MIDTERM_QUESTIONS } from './anthropologyQuestions2015Midterm';
+import { ANTHROPOLOGY_2015_FINAL_QUESTIONS } from './anthropologyQuestions2015Final';
 import { CIVICS_QUESTIONS } from './civicsQuestions';
 import { CIVICS_2017_MIDTERM_QUESTIONS } from './civicsQuestions2017Midterm';
 import { HISTORY_QUESTIONS } from './historyQuestions';
@@ -193,6 +194,7 @@ export const INITIAL_QUESTIONS: ExamQuestion[] = [
   ...ANTHROPOLOGY_2017_MIDTERM_QUESTIONS,
   ...ANTHROPOLOGY_2016_MIDTERM_QUESTIONS,
   ...ANTHROPOLOGY_2015_MIDTERM_QUESTIONS,
+  ...ANTHROPOLOGY_2015_FINAL_QUESTIONS,
   ...CIVICS_QUESTIONS,
   ...CIVICS_2017_MIDTERM_QUESTIONS,
   ...HISTORY_QUESTIONS,
